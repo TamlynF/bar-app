@@ -3,7 +3,11 @@
    reconciled against this list, so adding an AI feature is one entry here.
 
    A picture round is two areas because it is two calls: a text model chooses
-   the subjects and describes them, then an image model draws each card. */
+   the subjects and describes them, then an image model draws each card.
+
+   `enabled` is the switch for the whole area: a switched-off area never sends
+   a request, whatever Settings > AI settings says about its model. Only the
+   quiz generator is on while the Gemini spend is being traced. */
 
 import { QUIZ_IMAGE_MODEL, QUIZ_TEXT_MODEL } from "@/lib/quiz/question-origin";
 import type { AiCapability, AiKind, AiProviderId } from "./providers/types";
@@ -26,6 +30,7 @@ export type AiArea = {
   needs: AiCapability[];
   defaultProvider: AiProviderId;
   defaultModel: string;
+  enabled: boolean;
 };
 
 export const AI_AREAS: readonly AiArea[] = [
@@ -37,6 +42,7 @@ export const AI_AREAS: readonly AiArea[] = [
     needs: ["text", "json"],
     defaultProvider: "gemini",
     defaultModel: QUIZ_TEXT_MODEL,
+    enabled: true,
   },
   {
     key: "quiz_songs",
@@ -46,6 +52,7 @@ export const AI_AREAS: readonly AiArea[] = [
     needs: ["text", "json"],
     defaultProvider: "gemini",
     defaultModel: QUIZ_TEXT_MODEL,
+    enabled: true,
   },
   {
     key: "quiz_pictures",
@@ -55,6 +62,7 @@ export const AI_AREAS: readonly AiArea[] = [
     needs: ["text", "json"],
     defaultProvider: "gemini",
     defaultModel: QUIZ_TEXT_MODEL,
+    enabled: true,
   },
   {
     key: "quiz_images",
@@ -64,6 +72,7 @@ export const AI_AREAS: readonly AiArea[] = [
     needs: ["image"],
     defaultProvider: "gemini",
     defaultModel: QUIZ_IMAGE_MODEL,
+    enabled: true,
   },
   {
     key: "marketing_trends",
@@ -73,6 +82,7 @@ export const AI_AREAS: readonly AiArea[] = [
     needs: ["text", "search"],
     defaultProvider: "gemini",
     defaultModel: QUIZ_TEXT_MODEL,
+    enabled: false,
   },
   {
     key: "market_prices",
@@ -82,6 +92,7 @@ export const AI_AREAS: readonly AiArea[] = [
     needs: ["text", "search"],
     defaultProvider: "gemini",
     defaultModel: QUIZ_TEXT_MODEL,
+    enabled: false,
   },
   {
     key: "menu_import",
@@ -91,6 +102,7 @@ export const AI_AREAS: readonly AiArea[] = [
     needs: ["text", "file", "json"],
     defaultProvider: "gemini",
     defaultModel: QUIZ_TEXT_MODEL,
+    enabled: false,
   },
   {
     key: "invoice_reading",
@@ -101,6 +113,7 @@ export const AI_AREAS: readonly AiArea[] = [
     needs: ["text", "file", "json"],
     defaultProvider: "gemini",
     defaultModel: QUIZ_TEXT_MODEL,
+    enabled: false,
   },
 ];
 
@@ -108,6 +121,10 @@ export const AI_AREA_KEYS: readonly AiAreaKey[] = AI_AREAS.map((area) => area.ke
 
 export function isAiAreaKey(value: unknown): value is AiAreaKey {
   return typeof value === "string" && (AI_AREA_KEYS as readonly string[]).includes(value);
+}
+
+export function aiAreaEnabled(key: AiAreaKey): boolean {
+  return aiArea(key).enabled;
 }
 
 export function aiArea(key: AiAreaKey): AiArea {

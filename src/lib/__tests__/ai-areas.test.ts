@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AI_AREAS, AI_AREA_KEYS, aiArea, isAiAreaKey } from "@/lib/ai/areas";
+import { AI_AREAS, AI_AREA_KEYS, aiArea, aiAreaEnabled, isAiAreaKey } from "@/lib/ai/areas";
 import { AI_PROVIDERS, providersCovering, providerCovers, aiProvider } from "@/lib/ai/providers/registry";
 import { QUIZ_IMAGE_MODEL, QUIZ_TEXT_MODEL } from "@/lib/quiz/question-origin";
 
@@ -14,6 +14,14 @@ describe("AI areas registry", () => {
     expect(aiArea("quiz_pictures").defaultModel).toBe(QUIZ_TEXT_MODEL);
     expect(aiArea("quiz_images").defaultModel).toBe(QUIZ_IMAGE_MODEL);
     expect(aiArea("quiz_images").kind).toBe("image");
+  });
+
+  it("switches on the quiz generator and nothing else", () => {
+    const on = AI_AREAS.filter((area) => area.enabled).map((area) => area.key);
+    expect(on.sort()).toEqual(["quiz_images", "quiz_pictures", "quiz_questions", "quiz_songs"]);
+    expect(aiAreaEnabled("marketing_trends")).toBe(false);
+    expect(aiAreaEnabled("menu_import")).toBe(false);
+    expect(aiAreaEnabled("invoice_reading")).toBe(false);
   });
 
   it("only defaults to a provider that can do what the area needs", () => {
