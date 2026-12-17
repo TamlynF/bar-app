@@ -6,7 +6,9 @@ import type { TrendKind } from "@/app/(private)/marketing/lib/types";
 
 /* Scheduled Trends Hub refresh. Same auth pattern as /api/square/sync:
    Vercel cron sets x-vercel-cron; a manual call needs Bearer CRON_SECRET.
-   Schedules live in vercel.json: ads Mon+Thu, events Mon, prices 1st of month.
+   No schedule runs it while the marketing_trends area is switched off in
+   src/lib/ai/areas.ts; the crons (ads Mon+Thu, events Mon, prices 1st of the
+   month) come back in vercel.json when it is switched on again.
    `kind` comes from the query string; omit it to run ads + events together. */
 
 export const dynamic = "force-dynamic";

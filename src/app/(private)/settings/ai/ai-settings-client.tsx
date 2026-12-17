@@ -5,6 +5,7 @@ import {
   Check,
   ChevronDown,
   Image as ImageIcon,
+  PowerOff,
   RotateCcw,
   Save,
   Search,
@@ -63,6 +64,7 @@ type AreaRecord = {
   overrideUrl: string | null;
   baseUrl: string;
   active: boolean;
+  enabled: boolean;
   providerFallback: boolean;
   defaultProvider: AiProviderId | null;
   defaultModel: string | null;
@@ -87,15 +89,29 @@ function KindIcon({ kind, className }: { kind: AiKind; className?: string }) {
   return <Icon className={className} aria-hidden="true" />;
 }
 
-function ActivePill({ active, showLabelOnMobile }: { active: boolean; showLabelOnMobile?: boolean }) {
+type AreaState = "on" | "off" | "retired";
+
+function areaState(record: Pick<AreaRecord, "active" | "enabled">): AreaState {
+  if (!record.active) return "retired";
+  return record.enabled ? "on" : "off";
+}
+
+const STATE_PILL: Record<AreaState, { tone: "success" | "neutral" | "error"; label: string; icon: React.ReactNode }> = {
+  on: { tone: "success", label: "Active", icon: <Check className="h-3 w-3" /> },
+  off: { tone: "neutral", label: "Switched off", icon: <PowerOff className="h-3 w-3" /> },
+  retired: { tone: "error", label: "Inactive", icon: <X className="h-3 w-3" /> },
+};
+
+function ActivePill({ state, showLabelOnMobile }: { state: AreaState; showLabelOnMobile?: boolean }) {
+  const pill = STATE_PILL[state];
   return (
     <StatusPill
-      tone={active ? "success" : "error"}
-      icon={active ? <Check className="h-3 w-3" /> : <X className="h-3 w-3" />}
+      tone={pill.tone}
+      icon={pill.icon}
       showLabelOnMobile={showLabelOnMobile}
-      className={showLabelOnMobile ? undefined : "sm:w-24 sm:justify-center"}
+      className={showLabelOnMobile ? undefined : "sm:w-28 sm:justify-center"}
     >
-      {active ? "Active" : "Inactive"}
+      {pill.label}
     </StatusPill>
   );
 }
@@ -137,6 +153,7 @@ export default function AiSettingsClient({
         overrideUrl: resolved.overrideUrl,
         baseUrl: resolved.baseUrl,
         active: true,
+        enabled: area.enabled,
         providerFallback: resolved.providerFallback,
         defaultProvider: area.defaultProvider,
         defaultModel: area.defaultModel,
@@ -156,6 +173,7 @@ export default function AiSettingsClient({
         overrideUrl: entry.api_base_url,
         baseUrl: entry.api_base_url ?? providerUrl,
         active: false,
+        enabled: false,
         providerFallback: false,
         defaultProvider: null,
         defaultModel: null,
@@ -282,7 +300,9 @@ export default function AiSettingsClient({
         </h1>
         <p className="mt-1 text-[13px] text-admin-muted">
           Which provider and model each part of the app asks, and where it sends the request. The
-          model lists come from each provider as the page loads, so they are always current.
+          model lists come from each provider as the page loads, so they are always current. An
+          area marked Switched off never sends a request, whatever model it is set to; only the
+          quiz generator is on at the moment.
         </p>
       </div>
 
@@ -391,13 +411,13 @@ export default function AiSettingsClient({
           </div>
         ) : (
           shown.map((record) => {
-            const inactive = !record.active;
+            const inactive = areaState(record) !== "on";
             return (
               <ListRow
                 key={record.key}
                 onClick={() => sheet.openView(record)}
                 selected={selected?.key === record.key}
-                status={<ActivePill active={record.active} />}
+                status={<ActivePill state={areaState(record)} />}
               >
                 <span
                   className={cn(
@@ -454,7 +474,7 @@ export default function AiSettingsClient({
         status={
           selected && (
             <>
-              <ActivePill active={selected.active} showLabelOnMobile />
+              <ActivePill state={areaState(selected)} showLabelOnMobile />
               <InfoBadge icon={<KindIcon kind={selected.kind} className="h-3 w-3" />}>
                 {KIND_LABELS[selected.kind]}
               </InfoBadge>
@@ -492,6 +512,13 @@ export default function AiSettingsClient({
                 value={selected.needs.length ? selected.needs.join(", ") : "-"}
               />
               <DetailCell label="What it does" multiline value={selected.description || "-"} />
+              {areaState(selected) === "off" && (
+                <DetailCell
+                  label="Status"
+                  multiline
+                  value="Switched off in the code, so this area never contacts the AI. The model below is kept for when it is switched on again."
+                />
+              )}
             </DetailCard>
 
             <DetailCard>
